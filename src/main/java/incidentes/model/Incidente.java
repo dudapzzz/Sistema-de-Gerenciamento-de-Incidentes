@@ -31,10 +31,10 @@ public class Incidente{
     @Column(nullable = false)
     private String descricao;
 
-    @NotNull(message = "Severidade é obrigatória")
+    @NotNull(message = "criticidade é obrigatória")
     @Enumerated(EnumType.STRING)
-    @Column(name = "severidade", nullable = false)
-    private Criticidade severidade;
+    @Column(name = "criticidade", nullable = false)
+    private Criticidade criticidade;
 
     @Column(name = "data_incidente")
     private LocalDateTime dataIncidente;
@@ -91,11 +91,11 @@ public class Incidente{
     }
 
     public Criticidade getSeveridade() {
-        return severidade;
+        return criticidade;
     }
 
     public void setSeveridade(Criticidade severidade) {
-        this.severidade = severidade;
+        this.criticidade = criticidade;
     }
 
     public LocalDateTime getDataIncidente() {

@@ -24,8 +24,8 @@ public interface IncidenteRepository extends JpaRepository<Incidente, Long> {
             UUID usuarioUuid
     );
 
-    long countBySeveridadeAndUsuario_Uuid(
-            Criticidade severidade,
+    long countByCriticidadeAndUsuario_Uuid(
+            Criticidade criticidade,
             UUID usuarioUuid
     );
 
@@ -40,10 +40,10 @@ public interface IncidenteRepository extends JpaRepository<Incidente, Long> {
     );
 
     @Query("""
-            SELECT i.severidade, COUNT(i)
+            SELECT i.criticidade, COUNT(i)
             FROM Incidente i
             WHERE i.usuario.uuid = :usuarioUuid
-            GROUP BY i.severidade
+            GROUP BY i.criticidade
             """)
     List<Object[]> getEstatisticasSeveridadeRaw(
             @Param("usuarioUuid") UUID usuarioUuid

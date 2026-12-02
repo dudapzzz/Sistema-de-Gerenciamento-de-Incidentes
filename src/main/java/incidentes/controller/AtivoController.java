@@ -59,10 +59,12 @@ public class AtivoController {
         return ResponseEntity.ok(ativoService.atualizarPorUuid(uuid, ativo));
     }
 
-    @DeleteMapping("/uuid/{uuid}")
-    @Operation(summary = "Excluir um ativo por uuid")
+    @DeleteMapping("/{uuid}")
+    @Operation(summary = "Excluir um ativo por UUID")
     public ResponseEntity<Void> excluir(@PathVariable UUID uuid) {
-        this.ativoService.excluirPorUuid(uuid);
+
+        ativoService.excluirPorUuid(uuid);
+
         return ResponseEntity.noContent().build();
     }
 }

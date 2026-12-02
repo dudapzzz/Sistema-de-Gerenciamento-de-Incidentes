@@ -111,7 +111,7 @@ public class IncidenteService {
     @Transactional(readOnly = true)
     public long contarPorSeveridade(UUID usuarioUuid, Criticidade severidade) {
         buscarUsuario(usuarioUuid);
-        return incidenteRepository.countBySeveridadeAndUsuario_Uuid(
+        return incidenteRepository.countByCriticidadeAndUsuario_Uuid(
                 severidade,
                 usuarioUuid
         );
