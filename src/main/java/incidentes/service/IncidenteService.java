@@ -1,7 +1,9 @@
 package incidentes.service;
-
 import incidentes.dao.IncidenteRepository;
 import incidentes.dao.UsuarioRepository;
+import incidentes.dto.request.IncidenteAtualizacaoRequestDTO;
+import incidentes.dto.request.IncidenteRequestDTO;
+import incidentes.dto.response.IncidenteResponseDTO;
 import incidentes.model.Criticidade;
 import incidentes.model.Incidente;
 import incidentes.model.StatusIncidente;
@@ -9,7 +11,6 @@ import incidentes.model.Usuario;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,119 +31,205 @@ public class IncidenteService {
     }
 
     @Transactional(readOnly = true)
-    public List<Incidente> listarTodos() {
-        return incidenteRepository.findAll();
+    public List<IncidenteResponseDTO> listarTodos() {
+
+        return incidenteRepository.findAll()
+                .stream()
+                .map(this::converterParaDTO)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Incidente> listarPorUsuarioUuid(UUID usuarioUuid) {
+    public List<IncidenteResponseDTO> listarPorUsuarioUuid(UUID usuarioUuid) {
+
         buscarUsuario(usuarioUuid);
-        return incidenteRepository.findByUsuario_UuidOrderByCodigoDesc(usuarioUuid);
+
+        return incidenteRepository
+                .findByUsuario_UuidOrderByCodigoDesc(usuarioUuid)
+                .stream()
+                .map(this::converterParaDTO)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Incidente buscarPorUuid(UUID uuid) {
-        return incidenteRepository.findByUuid(uuid)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Incidente não encontrado: " + uuid
-                ));
+    public IncidenteResponseDTO buscarPorUuid(UUID uuid) {
+
+        Incidente incidente = incidenteRepository.findByUuid(uuid)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Incidente não encontrado: " + uuid
+                        )
+                );
+
+        return converterParaDTO(incidente);
     }
 
     @Transactional
-    public Incidente salvar(Incidente incidente) {
-        if (incidente.getUsuario() == null
-                || incidente.getUsuario().getUuid() == null) {
-            throw new IllegalArgumentException(
-                    "O UUID do usuário do incidente é obrigatório."
-            );
-        }
-
-        incidente.setUsuario(buscarUsuario(incidente.getUsuario().getUuid()));
+    public IncidenteResponseDTO salvar(IncidenteRequestDTO dados) {
+        Incidente incidente = converterParaEntidade(dados);
         normalizarCampos(incidente);
-        return incidenteRepository.save(incidente);
+
+        Incidente salvo = incidenteRepository.save(incidente);
+
+        return converterParaDTO(salvo);
     }
 
     @Transactional
-    public Incidente atualizarPorUuid(UUID uuid, Incidente dados) {
-        Incidente existente = buscarPorUuid(uuid);
+    public IncidenteResponseDTO atualizarPorUuid(
+            UUID uuid,
+            IncidenteAtualizacaoRequestDTO dados
+    ) {
 
-        existente.setTitulo(dados.getTitulo());
-        existente.setDescricao(dados.getDescricao());
-        existente.setSeveridade(dados.getSeveridade());
-        existente.setDataIncidente(dados.getDataIncidente());
-        existente.setStatus(dados.getStatus());
-        existente.setResponsavel(dados.getResponsavel());
+        Incidente existente = incidenteRepository.findByUuid(uuid)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Incidente não encontrado: " + uuid
+                        )
+                );
 
-        if (dados.getUsuario() != null && dados.getUsuario().getUuid() != null) {
-            existente.setUsuario(buscarUsuario(dados.getUsuario().getUuid()));
-        }
+        existente.setTitulo(dados.titulo());
+        existente.setDescricao(dados.descricao());
+        existente.setCriticidade(dados.criticidade());
+        existente.setStatus(dados.status());
+        existente.setResponsavel(dados.responsavel());
 
         normalizarCampos(existente);
-        return incidenteRepository.save(existente);
+
+        Incidente atualizado = incidenteRepository.save(existente);
+
+        return converterParaDTO(atualizado);
     }
 
     @Transactional
     public void excluirPorUuid(UUID uuid) {
-        incidenteRepository.delete(buscarPorUuid(uuid));
+
+        Incidente incidente = incidenteRepository.findByUuid(uuid)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Incidente não encontrado: " + uuid
+                        )
+                );
+
+        incidenteRepository.delete(incidente);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Long> contarPorStatus(UUID usuarioUuid) {
+
         buscarUsuario(usuarioUuid);
+
         return converterResultado(
                 incidenteRepository.getEstatisticasStatusRaw(usuarioUuid)
         );
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Long> contarPorSeveridade(UUID usuarioUuid) {
+    public Map<String, Long> contarPorCriticidade(UUID usuarioUuid) {
+
         buscarUsuario(usuarioUuid);
+
         return converterResultado(
-                incidenteRepository.getEstatisticasSeveridadeRaw(usuarioUuid)
+                incidenteRepository.getEstatisticasCriticidadeRaw(usuarioUuid)
         );
     }
 
     @Transactional(readOnly = true)
-    public long contarPorStatus(UUID usuarioUuid, StatusIncidente status) {
+    public long contarPorStatus(
+            UUID usuarioUuid,
+            StatusIncidente status
+    ) {
+
         buscarUsuario(usuarioUuid);
-        return incidenteRepository.countByStatusAndUsuario_Uuid(status, usuarioUuid);
+
+        return incidenteRepository
+                .countByStatusAndUsuario_Uuid(status, usuarioUuid);
     }
 
     @Transactional(readOnly = true)
-    public long contarPorSeveridade(UUID usuarioUuid, Criticidade severidade) {
+    public long contarPorCriticidade(
+            UUID usuarioUuid,
+            Criticidade criticidade
+    ) {
+
         buscarUsuario(usuarioUuid);
+
         return incidenteRepository.countByCriticidadeAndUsuario_Uuid(
-                severidade,
+                criticidade,
                 usuarioUuid
         );
     }
 
     private Usuario buscarUsuario(UUID uuid) {
+
         return usuarioRepository.findByUuid(uuid)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Usuário não encontrado: " + uuid
-                ));
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Usuário não encontrado: " + uuid
+                        )
+                );
+    }
+
+    private Incidente converterParaEntidade(IncidenteRequestDTO dados) {
+
+        Incidente incidente = new Incidente();
+
+        incidente.setTitulo(dados.titulo());
+        incidente.setDescricao(dados.descricao());
+        incidente.setCriticidade(dados.criticidade());
+        incidente.setResponsavel(dados.responsavel());
+
+        Usuario usuario = buscarUsuario(dados.usuarioUuid());
+        incidente.setUsuario(usuario);
+
+        return incidente;
+    }
+
+    private IncidenteResponseDTO converterParaDTO(Incidente incidente) {
+
+        return new IncidenteResponseDTO(
+                incidente.getUuid(),
+                incidente.getTitulo(),
+                incidente.getDescricao(),
+                incidente.getCriticidade(),
+                incidente.getDataIncidente(),
+                incidente.getStatus(),
+                incidente.getResponsavel(),
+                incidente.getUsuario().getUuid()
+        );
     }
 
     private Map<String, Long> converterResultado(List<Object[]> resultado) {
+
         Map<String, Long> mapa = new LinkedHashMap<>();
 
         for (Object[] linha : resultado) {
-            mapa.put(String.valueOf(linha[0]), ((Number) linha[1]).longValue());
+
+            mapa.put(
+                    String.valueOf(linha[0]),
+                    ((Number) linha[1]).longValue()
+            );
         }
 
         return mapa;
     }
 
     private void normalizarCampos(Incidente incidente) {
+
         if (incidente.getTitulo() != null) {
             incidente.setTitulo(incidente.getTitulo().trim());
         }
+
         if (incidente.getDescricao() != null) {
             incidente.setDescricao(incidente.getDescricao().trim());
         }
+
         if (incidente.getResponsavel() != null) {
-            incidente.setResponsavel(incidente.getResponsavel().trim());
+
+            String responsavel = incidente.getResponsavel().trim();
+
+            incidente.setResponsavel(
+                    responsavel.isEmpty() ? null : responsavel
+            );
         }
     }
 }

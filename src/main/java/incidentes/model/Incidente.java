@@ -90,11 +90,11 @@ public class Incidente{
         this.descricao = descricao;
     }
 
-    public Criticidade getSeveridade() {
+    public Criticidade getCriticidade() {
         return criticidade;
     }
 
-    public void setSeveridade(Criticidade severidade) {
+    public void setCriticidade(Criticidade criticidade) {
         this.criticidade = criticidade;
     }
 

@@ -1,32 +1,35 @@
 package incidentes.service;
 
 import incidentes.dao.UsuarioRepository;
+import incidentes.dto.request.LoginRequestDTO;
+import incidentes.dto.response.LoginResponseDTO;
 import incidentes.infra.CredenciaisInvalidasException;
 import incidentes.model.Usuario;
 import org.springframework.stereotype.Service;
 
-import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class LoginService {
-    private final UsuarioRepository dao;
-    public LoginService(UsuarioRepository dao){
-        this.dao = dao;
+    private final UsuarioRepository repository;
+    public LoginService(UsuarioRepository repository){
+        this.repository = repository;
     }
 
-    public Usuario autenticar(String email, String senha) {
-        String emailNormalizado = email.trim().toLowerCase();
+    public LoginResponseDTO autenticar(LoginRequestDTO dados) {
+        String emailNormalizado = dados.email().trim().toLowerCase();
 
-        Usuario usuario = dao.findByEmail(emailNormalizado)
+        Usuario usuario = repository.findByEmail(emailNormalizado)
                 .orElseThrow(CredenciaisInvalidasException::new);
 
-        if (!usuario.isAtivo() || !usuario.getSenha().equals(senha)) {
+        if (!usuario.isAtivo() || !usuario.getSenha().equals(dados.senha())) {
             throw new CredenciaisInvalidasException();
         }
 
-        return usuario;
+        return new LoginResponseDTO(
+                usuario.getUuid(),
+                usuario.getNome(),
+                usuario.getEmail()
+        );
     }
 
 }

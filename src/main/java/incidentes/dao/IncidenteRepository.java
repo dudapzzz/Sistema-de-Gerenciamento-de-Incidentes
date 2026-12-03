@@ -45,7 +45,7 @@ public interface IncidenteRepository extends JpaRepository<Incidente, Long> {
             WHERE i.usuario.uuid = :usuarioUuid
             GROUP BY i.criticidade
             """)
-    List<Object[]> getEstatisticasSeveridadeRaw(
+    List<Object[]> getEstatisticasCriticidadeRaw(
             @Param("usuarioUuid") UUID usuarioUuid
     );
 }

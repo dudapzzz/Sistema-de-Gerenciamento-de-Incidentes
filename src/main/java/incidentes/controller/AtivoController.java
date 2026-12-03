@@ -1,5 +1,7 @@
 package incidentes.controller;
 
+import incidentes.dto.request.AtivoRequestDTO;
+import incidentes.dto.response.AtivoResponseDTO;
 import incidentes.model.Ativo;
 import incidentes.service.AtivoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,10 +27,10 @@ public class AtivoController {
 
     @GetMapping
     @Operation(summary = "Listar todos os ativos ou filtrar pelo uuid do usuario")
-    public ResponseEntity<List<Ativo>> listar(
+    public ResponseEntity<List<AtivoResponseDTO>> listar(
             @RequestParam(required = false) UUID usuarioUuid
     ) {
-        List<Ativo> ativos = usuarioUuid == null
+        List<AtivoResponseDTO> ativos = usuarioUuid == null
                 ? ativoService.listarTodos()
                 : ativoService.listarPorUsuarioUuid(usuarioUuid);
 
@@ -37,26 +39,27 @@ public class AtivoController {
 
     @GetMapping("/{uuid}")
     @Operation(summary = "Buscar um ativo por seu UUID")
-    public ResponseEntity<Ativo> buscarPorUuid(@PathVariable UUID uuid) {
+    public ResponseEntity<AtivoResponseDTO> buscarPorUuid(@PathVariable UUID uuid) {
         return ResponseEntity.ok(ativoService.buscarPorUuid(uuid));
     }
 
     @PostMapping
     @Operation(summary = "cadastrar um novo ativo")
-    public ResponseEntity<Ativo> salvar(@RequestBody @Valid Ativo ativo, UriComponentsBuilder uriBuilder) {
-        Ativo ativoSalvo = this.ativoService.salvar(ativo);
+    public ResponseEntity<AtivoResponseDTO> salvar(@RequestBody @Valid AtivoRequestDTO dados, UriComponentsBuilder uriBuilder) {
+        AtivoResponseDTO ativoSalvo = ativoService.salvar(dados);
 
-        URI uri = uriBuilder.path("/ativos/{uuid}").buildAndExpand(ativoSalvo.getUuid()).toUri();
+        URI uri = uriBuilder.path("/ativos/{uuid}").buildAndExpand(ativoSalvo.uuid()).toUri();
+
         return ResponseEntity.created(uri).body(ativoSalvo);
     }
 
     @PutMapping("/{uuid}")
     @Operation(summary = "Atualizar um ativo por uuid")
-    public ResponseEntity<Ativo> atualizar(
+    public ResponseEntity<AtivoResponseDTO> atualizar(
             @PathVariable UUID uuid,
-            @RequestBody @Valid Ativo ativo
+            @RequestBody @Valid AtivoRequestDTO dados
     ) {
-        return ResponseEntity.ok(ativoService.atualizarPorUuid(uuid, ativo));
+        return ResponseEntity.ok(ativoService.atualizarPorUuid(uuid, dados));
     }
 
     @DeleteMapping("/{uuid}")

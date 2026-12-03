@@ -1,10 +1,13 @@
 package incidentes.controller;
 
 import incidentes.service.RelatorioService;
+import incidentes.service.RelatorioService.RelatorioResposta;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,9 +37,12 @@ public class RelatorioController {
             @ApiResponse(responseCode = "400", description = "UUID inválido"),
             @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
     })
-    public ResponseEntity<RelatorioService.RelatorioResposta> gerarRelatorio(
+    public ResponseEntity<RelatorioResposta> gerarRelatorio(
             @PathVariable UUID usuarioUuid
     ) {
-        return ResponseEntity.ok(relatorioService.gerarPorUsuario(usuarioUuid));
+        RelatorioResposta relatorio =
+                relatorioService.gerarPorUsuario(usuarioUuid);
+
+        return ResponseEntity.ok(relatorio);
     }
 }

@@ -2,6 +2,8 @@ package incidentes.service;
 
 import incidentes.dao.AtivoRepository;
 import incidentes.dao.UsuarioRepository;
+import incidentes.dto.request.AtivoRequestDTO;
+import incidentes.dto.response.AtivoResponseDTO;
 import incidentes.model.Ativo;
 import incidentes.model.Usuario;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,76 +27,106 @@ public class AtivoService {
     }
 
     @Transactional(readOnly = true)
-    public List<Ativo> listarTodos(){
-        return ativoRepository.findAll();
+    public List<AtivoResponseDTO> listarTodos(){
+        return ativoRepository.findAll().stream().map(this::converterParaDTO).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Ativo> listarPorUsuarioUuid(UUID usuarioUuid) {
-        validarUsuario(usuarioUuid);
-        return ativoRepository.findByUsuario_UuidOrderByIdDesc(usuarioUuid);
+    public List<AtivoResponseDTO> listarPorUsuarioUuid(UUID usuarioUuid) {
+        buscarUsuario(usuarioUuid);
+
+        return ativoRepository.findByUsuario_UuidOrderByIdDesc(usuarioUuid).stream().map(this::converterParaDTO).toList();
     }
 
     @Transactional(readOnly = true)
-    public Ativo buscarPorUuid(UUID uuid) {
-        return ativoRepository.findByUuid(uuid).orElseThrow(() -> new EntityNotFoundException("Ativo nao encontrado para o uuid: " +uuid));
+    public AtivoResponseDTO buscarPorUuid(UUID uuid) {
+
+        Ativo ativo= ativoRepository.findByUuid(uuid).orElseThrow(()-> new EntityNotFoundException("Ativo nao encontrado para o uuid:" +uuid));
+
+        return converterParaDTO(ativo);
     }
 
     @Transactional
-    public Ativo salvar(Ativo ativo) {
-        if (ativo.getUsuario() == null || ativo.getUsuario().getUuid() == null) {
-            throw new IllegalArgumentException("O usuário do ativo é obrigatório.");
-        }
+    public AtivoResponseDTO salvar(AtivoRequestDTO dados) {
 
-        Usuario usuario = buscarUsuario(ativo.getUsuario().getUuid());
-        ativo.setUsuario(usuario);
+        Ativo ativo = converterParaEntidade(dados);
         normalizarCampos(ativo);
+        Ativo ativoSalvo = ativoRepository.save(ativo);
 
-        return ativoRepository.save(ativo);
+        return converterParaDTO(ativoSalvo);
     }
 
     @Transactional
-    public Ativo atualizarPorUuid(UUID uuid, Ativo dados) {
-        Ativo existente = buscarPorUuid(uuid);
+    public AtivoResponseDTO atualizarPorUuid(UUID uuid, AtivoRequestDTO dados) {
+        Ativo existente = ativoRepository.findByUuid(uuid).orElseThrow(()-> new EntityNotFoundException("Ativo nao encontrado para o uuid: "+uuid));
 
-        existente.setNome(dados.getNome().trim());
-        existente.setTipo(dados.getTipo());
-        existente.setIpOuUrl(dados.getIpOuUrl());
-        existente.setCriticidade(dados.getCriticidade());
+        existente.setNome(dados.nome());
+        existente.setTipo(dados.tipo());
+        existente.setIpOuUrl(dados.ipOuUrl());
+        existente.setCriticidade(dados.criticidade());
 
-        if (dados.getUsuario() != null && dados.getUsuario().getUuid() != null) {
-            existente.setUsuario(buscarUsuario(dados.getUsuario().getUuid()));
-        }
+        Usuario usuario = buscarUsuario(dados.usuarioUuid());
+        existente.setUsuario(usuario);
 
         normalizarCampos(existente);
-        return ativoRepository.save(existente);
+
+        Ativo atualizado = ativoRepository.save(existente);
+        return converterParaDTO(atualizado);
     }
 
     @Transactional
     public void excluirPorUuid(UUID uuid) {
-        Ativo ativo = buscarPorUuid(uuid);
+
+        Ativo ativo = ativoRepository.findByUuid(uuid)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Ativo não encontrado para o UUID: " + uuid));
+
         ativoRepository.delete(ativo);
     }
 
     private Usuario buscarUsuario(UUID uuid) {
         return usuarioRepository.findByUuid(uuid)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Usuário não encontrado: " + uuid)
-                );
+                        new EntityNotFoundException("Usuário não encontrado: " + uuid));
     }
 
-    private void validarUsuario(UUID uuid) {
-        if (!usuarioRepository.existsByUuid(uuid)) {
-            throw new EntityNotFoundException("Usuário não encontrado: " + uuid);
-        }
+    private Ativo converterParaEntidade(AtivoRequestDTO dados) {
+        Ativo ativo = new Ativo();
+
+        ativo.setNome(dados.nome());
+        ativo.setTipo(dados.tipo());
+        ativo.setIpOuUrl(dados.ipOuUrl());
+        ativo.setCriticidade(dados.criticidade());
+
+        Usuario usuario = buscarUsuario(dados.usuarioUuid());
+        ativo.setUsuario(usuario);
+        return ativo;
     }
+
+    private AtivoResponseDTO converterParaDTO(Ativo ativo) {
+        return new AtivoResponseDTO(
+                ativo.getUuid(),
+                ativo.getNome(),
+                ativo.getTipo(),
+                ativo.getIpOuUrl(),
+                ativo.getCriticidade(),
+                ativo.getUsuario().getUuid()
+        );
+    }
+
 
     private void normalizarCampos(Ativo ativo) {
         if (ativo.getNome() != null) {
             ativo.setNome(ativo.getNome().trim());
         }
         if (ativo.getIpOuUrl() != null) {
-            ativo.setIpOuUrl(ativo.getIpOuUrl().trim());
+            String ipOuUrl = ativo.getIpOuUrl().trim();
+
+            ativo.setIpOuUrl(
+                    ipOuUrl.isEmpty() ? null : ipOuUrl.trim()
+            );
+
         }
     }
 }

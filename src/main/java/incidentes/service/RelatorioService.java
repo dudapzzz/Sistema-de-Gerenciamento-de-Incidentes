@@ -17,14 +17,20 @@ public class RelatorioService {
 
     @Transactional(readOnly = true)
     public RelatorioResposta gerarPorUsuario(UUID usuarioUuid) {
+
         Map<String, Long> porStatus = incidenteService.contarPorStatus(usuarioUuid);
         Map<String, Long> porCriticidade =
-                incidenteService.contarPorSeveridade(usuarioUuid);
+                incidenteService.contarPorCriticidade(usuarioUuid);
 
         long naoResolvidos = porStatus.getOrDefault("NAO_RESOLVIDO", 0L);
         long emAndamento = porStatus.getOrDefault("EM_ANDAMENTO", 0L);
         long resolvidos = porStatus.getOrDefault("RESOLVIDO", 0L);
-        long total = naoResolvidos + emAndamento + resolvidos;
+
+        long total = porStatus.values()
+                .stream()
+                .mapToLong(Long::longValue)
+                .sum();
+
         long altaCriticidade = porCriticidade.getOrDefault("ALTA", 0L);
 
         return new RelatorioResposta(

@@ -1,5 +1,8 @@
 package incidentes.controller;
 
+import incidentes.dto.request.IncidenteAtualizacaoRequestDTO;
+import incidentes.dto.request.IncidenteRequestDTO;
+import incidentes.dto.response.IncidenteResponseDTO;
 import incidentes.model.Incidente;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -30,10 +33,10 @@ public class IncidenteController{
     @GetMapping
     @Operation(summary = "Listar todos os incidentes", description = "Retorna uma lista contendo os incidentes cadastrados ou filtra por uuid")
     @ApiResponse(responseCode = "200", description = "Lista obtida com sucesso")
-    public ResponseEntity<List<Incidente>> listar(
+    public ResponseEntity<List<IncidenteResponseDTO>> listar(
             @RequestParam(required = false) UUID usuarioUuid
     ) {
-        List<Incidente> incidentes = usuarioUuid == null
+        List<IncidenteResponseDTO> incidentes = usuarioUuid == null
                 ? service.listarTodos()
                 : service.listarPorUsuarioUuid(usuarioUuid);
 
@@ -46,8 +49,9 @@ public class IncidenteController{
             @ApiResponse(responseCode = "200", description = "Incidente encontrado"),
             @ApiResponse(responseCode = "404", description = "Incidente não encontrado")
     })
-    public ResponseEntity<Incidente> buscarPorUuid(@PathVariable UUID uuid) {
+    public ResponseEntity<IncidenteResponseDTO> buscarPorUuid(@PathVariable UUID uuid) {
         return ResponseEntity.ok(service.buscarPorUuid(uuid));
+
     }
 
     @PostMapping
@@ -56,10 +60,10 @@ public class IncidenteController{
             @ApiResponse(responseCode = "201", description = "Incidente cadastrado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos")
     })
-    public ResponseEntity<Incidente> criar(@RequestBody @Valid Incidente incidente, UriComponentsBuilder uriBuilder) {
+    public ResponseEntity<IncidenteResponseDTO> criar(@RequestBody @Valid IncidenteRequestDTO dados, UriComponentsBuilder uriBuilder) {
 
-        Incidente salvo = service.salvar(incidente);
-        URI uri = uriBuilder.path("/incidentes/{uuid}").buildAndExpand(salvo.getUuid()).toUri();
+        IncidenteResponseDTO salvo = service.salvar(dados);
+        URI uri = uriBuilder.path("/incidentes/{uuid}").buildAndExpand(salvo.uuid()).toUri();
         return ResponseEntity.created(uri).body(salvo);
     }
 
@@ -70,11 +74,11 @@ public class IncidenteController{
             @ApiResponse(responseCode = "400", description = "dados inválidos"),
             @ApiResponse(responseCode = "404", description = "Inciente não encontrado")
     })
-    public ResponseEntity<Incidente> atualizar(
+    public ResponseEntity<IncidenteResponseDTO> atualizar(
             @PathVariable UUID uuid,
-            @RequestBody @Valid Incidente incidente
-    ) {
-        return ResponseEntity.ok(service.atualizarPorUuid(uuid, incidente));
+            @RequestBody @Valid IncidenteAtualizacaoRequestDTO dados
+            ) {
+        return ResponseEntity.ok(service.atualizarPorUuid(uuid, dados));
     }
 
     @DeleteMapping("/{uuid}")
@@ -99,12 +103,12 @@ public class IncidenteController{
         return ResponseEntity.ok(service.contarPorStatus(usuarioUuid));
     }
 
-    @GetMapping("/estatisticas/severidade")
-    @Operation(summary = "Obter estatísticas por severidade", description = "Retorna a contagem de incidentes agrupados por nível de severidade")
+    @GetMapping("/estatisticas/criticidade")
+    @Operation(summary = "Obter estatísticas por criticidade", description = "Retorna a contagem de incidentes agrupados por nível de criticidade")
     @ApiResponse(responseCode = "200", description = "Estatísticas obtidas com sucesso")
-    public ResponseEntity<Map<String, Long>> estatisticasSeveridade(
+    public ResponseEntity<Map<String, Long>> estatisticasCriticidade(
             @RequestParam UUID usuarioUuid
     ) {
-        return ResponseEntity.ok(service.contarPorSeveridade(usuarioUuid));
+        return ResponseEntity.ok(service.contarPorCriticidade(usuarioUuid));
     }
 }

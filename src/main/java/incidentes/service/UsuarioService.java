@@ -1,73 +1,136 @@
+
 package incidentes.service;
 
 import incidentes.dao.UsuarioRepository;
+import incidentes.dto.request.UsuarioAtualizacaoRequestDTO;
+import incidentes.dto.request.UsuarioRequestDTO;
+import incidentes.dto.response.UsuarioResponseDTO;
 import incidentes.model.Usuario;
+
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Service
 public class UsuarioService {
 
     private final UsuarioRepository repository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(UsuarioRepository repository) {
+    public UsuarioService(
+            UsuarioRepository repository,
+            PasswordEncoder passwordEncoder
+    ) {
         this.repository = repository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
-    public List<Usuario> listarTodos() {
-        return this.repository.findAll();
+    public List<UsuarioResponseDTO> listarTodos() {
+
+        return repository.findAll()
+                .stream()
+                .map(this::converterParaDTO)
+                .toList();
     }
 
-    // Buscar por UUID (Converte a String recebida da Web)
     @Transactional(readOnly = true)
-    public Usuario buscarPorUuid(UUID uuid) {
-        return this.repository.findByUuid(uuid)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado para o UUID: " + uuid));
+    public UsuarioResponseDTO buscarPorUuid(UUID uuid) {
+
+        Usuario usuario = repository.findByUuid(uuid)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Usuário não encontrado para o UUID: " + uuid
+                ));
+
+        return converterParaDTO(usuario);
     }
 
     @Transactional
-    public Usuario salvar(Usuario usuario) {
-        usuario.setNome(usuario.getNome().trim());
-        usuario.setEmail(usuario.getEmail().trim().toLowerCase());
+    public UsuarioResponseDTO salvar(UsuarioRequestDTO dados) {
 
-        if (usuario.getPermissao() == null || usuario.getPermissao().isBlank()){
-            usuario.setPermissao("ROLE_USER");
-        }else{
-            usuario.setPermissao(usuario.getPermissao().trim().toUpperCase());
+        String nome = dados.nome().trim();
+        String email = dados.email().trim().toLowerCase();
+
+        if (repository.existsByEmail(email)) {
+            throw new IllegalArgumentException(
+                    "Já existe um usuário cadastrado com este e-mail"
+            );
         }
 
-        usuario.setSenha(new BCryptPasswordEncoder().encode(usuario.getSenha()));
+        Usuario usuario = new Usuario();
+
+        usuario.setNome(nome);
+        usuario.setEmail(email);
+
+        usuario.setSenha(passwordEncoder.encode(dados.senha()));
+
+        // Todo usuário novo começa com a permissão padrão.
+        usuario.setPermissao("ROLE_USER");
+
         usuario.setAtivo(true);
 
-        return repository.save(usuario);
+        Usuario salvo = repository.save(usuario);
+
+        return converterParaDTO(salvo);
     }
 
     @Transactional
-    public Usuario atualizarPorUuid(UUID uuid, Usuario dados) {
+    public UsuarioResponseDTO atualizarPorUuid(
+            UUID uuid,
+            UsuarioAtualizacaoRequestDTO dados
+    ) {
 
-        Usuario existente = buscarPorUuid(uuid);
+        Usuario existente = repository.findByUuid(uuid)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Usuário não encontrado para o UUID: " + uuid
+                ));
 
-        existente.setNome(dados.getNome().trim());
-        existente.setEmail(dados.getEmail().trim().toLowerCase());
+        String email = dados.email().trim().toLowerCase();
 
-        if (dados.getSenha() != null && !dados.getSenha().isBlank()) {
-            existente.setSenha(dados.getSenha());
+        repository.findByEmail(email).ifPresent(usuarioEncontrado -> {
+            if (!usuarioEncontrado.getUuid().equals(uuid)) {
+                throw new IllegalArgumentException(
+                        "Este e-mail já está sendo utilizado por outro usuário"
+                );
+            }
+        });
+
+        existente.setNome(dados.nome().trim());
+        existente.setEmail(email);
+
+        if (dados.senha() != null && !dados.senha().isBlank()) {
+            existente.setSenha(passwordEncoder.encode(dados.senha()));
         }
 
-        return repository.save(existente);
+        Usuario atualizado = repository.save(existente);
+
+        return converterParaDTO(atualizado);
     }
 
-    // Deletar por UUID
     @Transactional
     public void excluirPorUuid(UUID uuid) {
-        repository.delete(buscarPorUuid(uuid));
+
+        Usuario usuario = repository.findByUuid(uuid)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Usuário não encontrado para o UUID: " + uuid
+                ));
+
+        repository.delete(usuario);
     }
 
+    private UsuarioResponseDTO converterParaDTO(Usuario usuario) {
+
+        return new UsuarioResponseDTO(
+                usuario.getUuid(),
+                usuario.getNome(),
+                usuario.getEmail(),
+                usuario.getPermissao(),
+                usuario.getAtivo()
+        );
+    }
 }
