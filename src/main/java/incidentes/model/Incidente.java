@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDateTime;
@@ -22,18 +23,19 @@ public class Incidente{
     private UUID uuid;
 
     @NotBlank(message = "Título é obrigatório")
-    @Size(min = 5, message = "O título deve ter pelo menos 5 caracteres")
-    @Column(nullable = false)
+    @Size(min = 5, max = 255,
+            message = "O título deve ter entre 5 e 255 caracteres")
+    @Column(nullable = false, length = 255)
     private String titulo;
 
     @NotBlank(message = "Descrição é obrigatória")
     @Size(min = 10, message = "A descrição deve ter pelo menos 10 caracteres")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String descricao;
 
     @NotNull(message = "criticidade é obrigatória")
     @Enumerated(EnumType.STRING)
-    @Column(name = "criticidade", nullable = false)
+    @Column(name = "criticidade", nullable = false, length = 255)
     private Criticidade criticidade;
 
     @Column(name = "data_incidente")
@@ -42,7 +44,7 @@ public class Incidente{
 
     @NotNull(message = "Status é obrigatório")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private StatusIncidente status;
 
     @Column(length = 100)
@@ -56,7 +58,6 @@ public class Incidente{
         this.dataIncidente = LocalDateTime.now();
         this.status = StatusIncidente.NAO_RESOLVIDO;
     }
-
 
     public String getResponsavel() {
         return responsavel;
@@ -72,6 +73,14 @@ public class Incidente{
 
     public void setCodigo(Long codigo) {
         this.codigo = codigo;
+    }
+
+    public UUID getUuid() {
+        return uuid;
+    }
+
+    public void setUuid(UUID uuid) {
+        this.uuid = uuid;
     }
 
     public String getTitulo() {
@@ -122,20 +131,22 @@ public class Incidente{
         this.usuario = usuario;
     }
 
-    public UUID getUuid() {return uuid;}
-
-    public void setUuid(UUID uuid) {this.uuid = uuid;}
-
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) return true;
+
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) {
+            return false;
+        }
+
         Incidente incidente = (Incidente) o;
-        return Objects.equals(uuid, incidente.uuid);
+
+        return uuid != null && uuid.equals(incidente.uuid);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(uuid);
+        return Hibernate.getClass(this).hashCode();
     }
 }
 

@@ -148,3 +148,25 @@ O desenvolvimento do projeto proporciona prática com:
 
 ---
 Projeto acadêmico desenvolvido para a disciplina de Programação Orientada a Objetos para Web.
+
+## Executar com Docker
+
+É necessário ter o Docker Desktop instalado e em execução. Na pasta do projeto, suba a aplicação e o PostgreSQL com:
+
+```bash
+docker compose up --build
+```
+
+Na primeira execução, o Compose cria o banco `trabalhoincidentes1`; o Flyway aplica as migrações durante a inicialização da aplicação. Acesse:
+
+- Interface web: http://localhost:8080/incidentes/
+- Swagger UI: http://localhost:8080/incidentes/swagger-ui.html
+
+Para encerrar os contêineres, use `docker compose down`. Os dados do PostgreSQL ficam no volume `postgres_data` e continuam disponíveis ao subir novamente. Para apagar os dados também, use `docker compose down -v`.
+
+A senha padrão de desenvolvimento é `1234`. Para alterar, defina `POSTGRES_PASSWORD` no ambiente antes de iniciar o Compose. Por exemplo, no PowerShell:
+
+```powershell
+$env:POSTGRES_PASSWORD = "uma-senha-local"
+docker compose up --build
+```

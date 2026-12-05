@@ -1,5 +1,8 @@
 package incidentes.controller;
 
+import incidentes.dto.request.UsuarioAtualizacaoRequestDTO;
+import incidentes.dto.request.UsuarioRequestDTO;
+import incidentes.dto.response.UsuarioResponseDTO;
 import incidentes.model.Usuario;
 import incidentes.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,9 +32,9 @@ public class UsuarioController {
     @GetMapping
     @Operation(summary = "Listar todos os usuários")
     @ApiResponse(responseCode = "200", description = "Lista de usuarios obtida com sucesso")
-    public ResponseEntity<List<Usuario>> listar() {
+    public ResponseEntity<List<UsuarioResponseDTO>> listar() {
 
-        List<Usuario> usuarios = this.usuarioService.listarTodos();
+        List<UsuarioResponseDTO> usuarios = usuarioService.listarTodos();
         return ResponseEntity.ok(usuarios);
     }
 
@@ -41,7 +44,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "200", description = "Usuário encontrado"),
             @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
     })
-    public ResponseEntity<Usuario> buscarPorUuid(@PathVariable UUID uuid) {
+    public ResponseEntity<UsuarioResponseDTO> buscarPorUuid(@PathVariable UUID uuid) {
         return ResponseEntity.ok(usuarioService.buscarPorUuid(uuid));
     }
 
@@ -51,9 +54,13 @@ public class UsuarioController {
             @ApiResponse(responseCode = "201", description = "Usuário criado com sucesso"),
             @ApiResponse(responseCode = "400", description = "Dados inválidos")
     })
-    public ResponseEntity<Usuario> salvar(@RequestBody @Valid Usuario usuario, UriComponentsBuilder uriBuilder) {
-        Usuario usuarioSalvo = this.usuarioService.salvar(usuario);
-        URI uri = uriBuilder.path("/usuarios/{uuid}").buildAndExpand(usuarioSalvo.getUuid()).toUri();
+    public ResponseEntity<UsuarioResponseDTO> salvar(@RequestBody @Valid UsuarioRequestDTO dados, UriComponentsBuilder uriBuilder) {
+        incidentes.dto.response.UsuarioResponseDTO usuarioSalvo = this.usuarioService.salvar(dados);
+        URI uri = uriBuilder
+                .path("/usuarios/{uuid}")
+                .buildAndExpand(usuarioSalvo.uuid())
+                .toUri();
+
         return ResponseEntity.created(uri).body(usuarioSalvo);
     }
 
@@ -64,11 +71,11 @@ public class UsuarioController {
             @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos"),
             @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
     })
-    public ResponseEntity<Usuario> atualizar(
+    public ResponseEntity<UsuarioResponseDTO> atualizar(
             @PathVariable UUID uuid,
-            @RequestBody @Valid Usuario usuario
-    ) {
-        return ResponseEntity.ok(usuarioService.atualizarPorUuid(uuid, usuario));
+            @RequestBody @Valid UsuarioAtualizacaoRequestDTO dados
+            ) {
+        return ResponseEntity.ok(usuarioService.atualizarPorUuid(uuid, dados));
     }
 
     @DeleteMapping("/{uuid}")
@@ -78,7 +85,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
     })
     public ResponseEntity<Void> deletar(@PathVariable UUID uuid) {
-        this.usuarioService.excluirPorUuid(uuid);
+        usuarioService.excluirPorUuid(uuid);
         return ResponseEntity.noContent().build();
     }
 }

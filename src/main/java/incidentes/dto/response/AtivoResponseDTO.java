@@ -2,8 +2,6 @@ package incidentes.dto.response;
 
 import incidentes.model.Criticidade;
 import incidentes.model.TipoAtivo;
-
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record AtivoResponseDTO(

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.util.Objects;
@@ -22,16 +23,16 @@ public class Usuario{
     private Long codigo;
 
     @UuidGenerator
-    @Column(unique = true, updatable = false)
+    @Column(unique = true, updatable = false, nullable = false)
     private UUID uuid;
 
     @NotBlank(message = "Nome é obrigatório")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String nome;
 
     @NotBlank(message = "Email é obrigatório")
     @Email(message = "Email inválido")
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 255)
     private String email;
 
     @NotBlank(message = "a senha é obrigatória")
@@ -104,7 +105,9 @@ public class Usuario{
         return ativo;
     }
 
-    public boolean isAtivo() { return ativo != null && ativo;}
+    public boolean isAtivo() {
+        return ativo;
+    }
 
     public void setAtivo(Boolean ativo) {
         this.ativo = ativo;
@@ -136,16 +139,21 @@ public class Usuario{
         incidente.setUsuario(this);
     }
 
-
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) return true;
+
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) {
+            return false;
+        }
+
         Usuario usuario = (Usuario) o;
-        return Objects.equals(uuid, usuario.uuid);
+
+        return uuid != null && uuid.equals(usuario.uuid);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(uuid);
+        return Hibernate.getClass(this).hashCode();
     }
 }

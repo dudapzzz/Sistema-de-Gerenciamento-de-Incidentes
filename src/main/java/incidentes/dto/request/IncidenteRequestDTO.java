@@ -14,7 +14,7 @@ public record IncidenteRequestDTO (
         String titulo,
 
         @NotBlank(message = "descricao é obrigatoria")
-        @Size(min = 10, max = 2000, message = "a descricao deve ter entre 10 e 2000 caracteres")
+        @Size(min = 10, max = 255, message = "a descricao deve ter entre 10 e 255 caracteres")
         String descricao,
 
         @NotNull(message = "a criticidade é obrigatória")

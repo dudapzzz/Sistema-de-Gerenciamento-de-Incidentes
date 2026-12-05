@@ -3,6 +3,7 @@ package incidentes.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.util.Objects;
@@ -17,24 +18,24 @@ public class Ativo {
     private Long id;
 
     @UuidGenerator
-    @Column(name = "uuid", unique = true, updatable = false)
+    @Column(name = "uuid", unique = true, updatable = false, nullable = false)
     private UUID uuid;
 
     @NotBlank(message= "Nome é obrigatório")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String nome;
 
     @NotNull(message = "Tipo é obrigatório")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private TipoAtivo tipo;
 
-    @Column(name = "ip_ou_url")
+    @Column(name = "ip_ou_url", length = 255)
     private String ipOuUrl;
 
     @NotNull(message = "criticidade é obrigatoria")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private Criticidade criticidade;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -96,16 +97,22 @@ public class Ativo {
         this.usuario = usuario;
     }
 
-    //ensina o java a comparar se dois ativos sao iguais
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) return true;
+
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) {
+            return false;
+        }
+
         Ativo ativo = (Ativo) o;
-        return Objects.equals(uuid, ativo.uuid);
+
+        return uuid != null && uuid.equals(ativo.uuid);
     }
 
+    // Mantém o hashCode estável durante o ciclo de vida da entidade.
     @Override
     public int hashCode() {
-        return Objects.hashCode(uuid); //gerou hash
+        return Hibernate.getClass(this).hashCode();
     }
 }

@@ -1,3 +1,4 @@
+
 package incidentes.controller;
 
 import incidentes.dto.request.LoginRequestDTO;
@@ -19,8 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/login")
-@Tag(name = "Autenticação", description = "Rota para autenticação de usuários")
+@Tag(
+        name = "Autenticação",
+        description = "Rotas para autenticação de usuários"
+)
 public class LoginController {
+
     private final LoginService service;
 
     public LoginController(LoginService service) {
@@ -28,17 +33,30 @@ public class LoginController {
     }
 
     @PostMapping
-    @Operation(summary = "Autenticar usuario", description = "realiza a verficiacao de email e senha")
+    @Operation(
+            summary = "Autenticar usuário",
+            description = "Verifica as credenciais informadas pelo usuário"
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Autenticação realizada com sucesso"),
-            @ApiResponse(responseCode = "400", description = "Dados de entrada inválidos"),
-            @ApiResponse(responseCode = "401", description = "E-mail ou senha incorretos")
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Autenticação realizada com sucesso"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Dados de entrada inválidos"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "E-mail ou senha incorretos"
+            )
     })
-    public ResponseEntity<LoginResponseDTO> autenticar(@RequestBody @Valid LoginRequestDTO dados) {
+    public ResponseEntity<LoginResponseDTO> autenticar(
+            @RequestBody @Valid LoginRequestDTO dados
+    ) {
 
         LoginResponseDTO resposta = service.autenticar(dados);
 
         return ResponseEntity.ok(resposta);
-
     }
 }
