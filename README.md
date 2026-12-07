@@ -170,3 +170,75 @@ A senha padrão de desenvolvimento é `1234`. Para alterar, defina `POSTGRES_PAS
 $env:POSTGRES_PASSWORD = "uma-senha-local"
 docker compose up --build
 ```
+
+## Rotas da API
+
+Com a aplicação em execução, a URL base da API é `http://localhost:8080/incidentes`. Os caminhos abaixo devem ser acrescentados a essa URL. Por exemplo, para listar incidentes, use `GET http://localhost:8080/incidentes/incidentes`.
+
+| Recurso | Método e caminho | Descrição |
+| --- | --- | --- |
+| Autenticação | `POST /login` | Autentica e retorna um token JWT. |
+| Usuários | `POST /usuarios` | Cadastra um usuário; rota pública. |
+| Usuários | `GET /usuarios` | Lista usuários; requer `ROLE_ADMIN`. |
+| Usuários | `GET /usuarios/{uuid}` | Busca um usuário; requer `ROLE_ADMIN`. |
+| Usuários | `PUT /usuarios/{uuid}` | Atualiza um usuário; requer `ROLE_ADMIN`. |
+| Usuários | `DELETE /usuarios/{uuid}` | Exclui um usuário; requer `ROLE_ADMIN`. |
+| Ativos | `GET /ativos` | Lista ativos; aceita `?usuarioUuid={uuid}` para filtrar. |
+| Ativos | `GET /ativos/{uuid}` | Busca um ativo pelo UUID. |
+| Ativos | `POST /ativos` | Cadastra um ativo. |
+| Ativos | `PUT /ativos/{uuid}` | Atualiza um ativo. |
+| Ativos | `DELETE /ativos/{uuid}` | Exclui um ativo. |
+| Incidentes | `GET /incidentes` | Lista incidentes; aceita `?usuarioUuid={uuid}` para filtrar. |
+| Incidentes | `GET /incidentes/{uuid}` | Busca um incidente pelo UUID. |
+| Incidentes | `POST /incidentes` | Cadastra um incidente. |
+| Incidentes | `PUT /incidentes/{uuid}` | Atualiza um incidente. |
+| Incidentes | `DELETE /incidentes/{uuid}` | Exclui um incidente. |
+| Estatísticas | `GET /incidentes/estatisticas/status?usuarioUuid={uuid}` | Conta incidentes por status. |
+| Estatísticas | `GET /incidentes/estatisticas/criticidade?usuarioUuid={uuid}` | Conta incidentes por criticidade. |
+| Relatórios | `GET /relatorios/usuario/{usuarioUuid}` | Retorna o resumo de incidentes do usuário. |
+
+Com exceção do cadastro de usuário e do login, as rotas exigem autenticação. Após fazer login, envie o token retornado no cabeçalho das chamadas protegidas:
+
+```http
+Authorization: Bearer SEU_TOKEN
+```
+
+As rotas de consulta, atualização e exclusão de usuários também exigem a autoridade `ROLE_ADMIN`. O cadastro cria usuários com `ROLE_USER` por padrão.
+
+### Exemplo: fazer login
+
+Envie uma requisição `POST` para `http://localhost:8080/incidentes/login`, com `Content-Type: application/json` e o corpo:
+
+```json
+{
+  "email": "aluno@example.com",
+  "senha": "Senha123"
+}
+```
+
+A resposta contém o token JWT. Use-o no cabeçalho `Authorization` nas chamadas autenticadas.
+
+### Testar pelo Postman
+
+Para montar as chamadas manualmente no Postman:
+
+1. Inicie a aplicação com `docker compose up --build`.
+2. Crie uma coleção chamada **Sistema de Gerenciamento de Incidentes**.
+3. Na coleção, crie a variável `baseUrl` com o valor `http://localhost:8080/incidentes`.
+4. Adicione à coleção as requisições da tabela de rotas acima. Use `{{baseUrl}}` antes do caminho. Por exemplo: `GET {{baseUrl}}/incidentes`.
+5. Para criar cada requisição, escolha o método HTTP correspondente. Para `POST` e `PUT`, selecione **Body > raw > JSON** e informe o corpo esperado pela rota.
+6. Execute primeiro `POST {{baseUrl}}/usuarios` para cadastrar um usuário. Depois, faça login em `POST {{baseUrl}}/login`, enviando o e-mail e a senha no corpo JSON:
+
+   ```json
+   {
+     "email": "seu-email@example.com",
+     "senha": "sua-senha"
+   }
+   ```
+
+7. Copie o campo `token` da resposta. Em cada requisição protegida, abra **Authorization**, selecione **Bearer Token** e cole o token.
+8. Nas chamadas para cadastrar ativos e incidentes, informe o UUID de um usuário existente no campo `usuarioUuid`. Para atualizar ou excluir um registro, use o UUID retornado ao criá-lo.
+
+O cadastro de usuário e o login são públicos. As outras rotas exigem autenticação. As rotas de consulta, atualização e exclusão de usuários também exigem a permissão `ROLE_ADMIN`.
+
+Também é possível consultar e executar as rotas pela documentação Swagger UI em `http://localhost:8080/incidentes/swagger-ui.html`.

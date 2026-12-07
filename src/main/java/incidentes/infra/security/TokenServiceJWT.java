@@ -3,37 +3,45 @@ package incidentes.infra.security;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.stereotype.Service;
 
-import java.util.Date;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
+@Service
 public class TokenServiceJWT {
 
-    public String gerarToken(User user) {
-        try{
-            Algorithm algorithm = Algorithm.HMAC256("secret");
-            return JWT.create()
-                    .withIssuer("incidentes-API")
-                    .withSubject(user.getUsername())
-                    .withClaim(
-                            "ROLE",
-                            user.getAuthorities()
-                                    .stream()
-                                    .map(GrantedAuthority::getAuthority)
-                                    .toList()
-                                    .get(0)
-                    )
-                    .withExpiresAt(dataExpiracao())
-                    .sign(algorithm);
-        } catch (JWTCreationException e){
-            throw new RuntimeException("Erro ao gerar o toker JWT", e);
-        }
+    private final Algorithm algoritmo =
+            Algorithm.HMAC256("incidentes-projeto-chave-secreta-aula-2026");
 
+    public String gerarToken(String email) {
+        try {
+            return JWT.create()
+                    .withIssuer("incidentes-api")
+                    .withSubject(email)
+                    .withExpiresAt(expiracao())
+                    .sign(algoritmo);
+        } catch (JWTCreationException exception) {
+            throw new RuntimeException("Erro ao gerar token JWT", exception);
+        }
     }
-    private Date dataExpiracao() {
-        return Date.from(Instant.now().plus(2, ChronoUnit.HOURS));
+
+    public String getSubject(String token) {
+        try {
+            return JWT.require(algoritmo)
+                    .withIssuer("incidentes-api")
+                    .build()
+                    .verify(token)
+                    .getSubject();
+        } catch (Exception exception) {
+            throw new RuntimeException("Token inválido ou expirado", exception);
+        }
+    }
+
+    private Instant expiracao() {
+        return LocalDateTime.now()
+                .plusHours(2)
+                .toInstant(ZoneOffset.of("-03:00"));
     }
 }

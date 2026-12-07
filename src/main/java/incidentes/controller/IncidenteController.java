@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import jakarta.validation.Valid;
 
@@ -28,6 +29,7 @@ import java.util.UUID;
         name = "Incidentes",
         description = "Rotas para gerenciamento de incidentes"
 )
+@SecurityRequirement(name = "bearerAuth")
 public class IncidenteController {
 
     private final IncidenteService service;
